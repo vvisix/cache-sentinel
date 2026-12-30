@@ -68,7 +68,8 @@ def run():
             if any(a["delivery"] == "failed" for a in report["alerts"].values()):
                 print("Notification failed. Check Windows notification settings.")
     else:
-        if not any((home / d).is_dir() for d in ("sessions", "archived_sessions")):
+        if not (cmd == "watch" and getattr(sys, "sentinel_desktop", False)) and not any(
+                (home / d).is_dir() for d in ("sessions", "archived_sessions")):
             raise ValueError("No Codex session directory. Check --home or CODEX_HOME.")
         if cmd in ("start", "watch"):
             if running(state):
@@ -76,8 +77,12 @@ def run():
             if cmd == "watch":
                 return watch(home, state, args.mode, idle)
             entry = ["-I", sys.argv[0]] if sys.argv[0].endswith(".pyz") else ["-m", "cache_sentinel"]
+            executable = sys.executable
+            if getattr(sys, "sentinel_desktop", False):
+                executable = str(Path(sys.executable).with_name("Cache Sentinel.exe"))
+                entry = ["-I", str(Path(executable).with_name("launch.py"))]
             before = snapshot.stat().st_mtime_ns if snapshot.exists() else None
-            process = subprocess.Popen([sys.executable, *entry, "--home", str(home), "--state", str(state),
+            process = subprocess.Popen([executable, *entry, "--home", str(home), "--state", str(state),
                                         "watch", "--mode", args.mode, "--idle-minutes", str(idle//60)],
                                        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                        stderr=subprocess.DEVNULL, start_new_session=os.name != "nt",

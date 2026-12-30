@@ -1,5 +1,7 @@
 # Windows installation and rollback
 
+For the standalone installer, follow [Windows setup](WINDOWS.md) or [Instalación en Windows](WINDOWS.es.md). The commands below apply to the Python distribution.
+
 ## English
 
 Use a regular Windows account with Python 3.10+ and compatible local Codex session files. Extract the trusted ZIP to a separate directory. In PowerShell, open that directory and check the version before installing.

@@ -1,4 +1,4 @@
-# Cache Sentinel 1.1.0-rc.1
+# Cache Sentinel 1.1.0-rc.2
 
 [English](README.md) · [Método y limitaciones](docs/measurement.md) · MIT
 
@@ -6,7 +6,13 @@
 
 Monitor local de prompt caching para Codex. Lee los JSONL de sesiones de forma incremental, compara cada hilo con su historial y comprueba la reutilización en las siguientes respuestas normales. Funciona de forma independiente. La skill es opcional.
 
-**El monitoreo automático consume cero tokens de IA.** No envía telemetría, peticiones a modelos ni mensajes para mantener activa la caché. Consultar una skill desde Codex sí forma parte del uso normal de Codex. Requiere Python 3.10 o superior, sin paquetes adicionales.
+**El monitoreo automático consume cero tokens de IA.** No envía telemetría, peticiones a modelos ni mensajes para mantener activa la caché. Consultar una skill desde Codex sí forma parte del uso normal de Codex. El asistente de Windows incluye Python. Para ejecutar desde el código fuente necesitás Python 3.10 o superior.
+
+## Instalador para Windows · x64
+
+Abrí **CacheSentinel-Setup.exe**, elegí español o inglés y seleccioná las opciones. El instalador funciona sin conexión, con una cuenta estándar y con Python incluido. En Inicio, usá **Cache Sentinel** y **Detener Cache Sentinel** para controlar el monitor en segundo plano.
+
+Esta candidata carece de firma digital y Windows SmartScreen puede mostrar una advertencia. Comprobá la procedencia y la suma SHA-256 antes de instalar. [Guía de Windows y actualizaciones](docs/WINDOWS.es.md) · [Compilación](windows/BUILD.md)
 
 ## Probar sin instalar
 
@@ -21,7 +27,7 @@ Ctrl+C detiene el monitoreo en primer plano. Para ver cada medición usá `analy
 
 Verificado con registros locales de Desktop en Windows. La compatibilidad con CLI y VS Code depende de que guarden el mismo formato en `sessions` o `archived_sessions`, dentro de `CODEX_HOME` (por defecto `~/.codex`). Indicá otra carpeta con `--home RUTA` antes del comando. Un entorno remoto necesita registros accesibles. Los recuentos de archivos y errores describen el escaneo actual, incluso cuando se filtran las respuestas por fecha.
 
-## Instalar en Windows
+## Instalación alternativa en Windows con Python
 
 ```powershell
 python install.py --skill

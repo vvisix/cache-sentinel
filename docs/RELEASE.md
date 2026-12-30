@@ -1,4 +1,10 @@
-# Cache Sentinel 1.1.0-rc.1
+# Cache Sentinel 1.1.0-rc.2
+
+Local Windows x64 candidate. The installer bundles its interpreter and adds English and Spanish setup, optional startup, native notifications and an optional skill. [Windows instructions](WINDOWS.md)
+
+Candidata local para Windows x64. Incluye intérprete propio, asistente bilingüe, inicio opcional, notificaciones nativas y skill opcional. [Instrucciones para Windows](WINDOWS.es.md)
+
+## 1.1.0-rc.1 • archive
 
 **Unpublished candidate.** [Installation and rollback](INSTALL.md) · [Changelog](../CHANGELOG.md) · [Measurement](measurement.md)
 

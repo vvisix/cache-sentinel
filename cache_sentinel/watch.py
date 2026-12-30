@@ -6,7 +6,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
 from .reader import Reader, digest, timestamp, utc
@@ -33,6 +33,9 @@ def notify(message):
         print(message, flush=True)
     if os.name != "nt":
         return "console"
+    if getattr(sys, "sentinel_desktop", False):
+        from .desktop import toast
+        return toast(message)
     exe = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
     try:
         subprocess.run([str(exe), "-NoProfile", "-NonInteractive", "-Command", TOAST],
@@ -136,7 +139,9 @@ def dispatch(report, ledger, started, now, idle, mode):
 
 
 def watch(home, state, mode, idle):
-    with lock(state):
+    desktop = getattr(sys, "sentinel_desktop", False)
+    owner = lock(Path(sys.executable).parent) if desktop else nullcontext()
+    with lock(state), owner:
         stop = state / "stop"
         stop.unlink(missing_ok=True)
         started = time.time()
@@ -161,7 +166,8 @@ def watch(home, state, mode, idle):
                 report = analyze(reader, idle=idle, monitor=mode == "monitor")
             active = [sid for sid, s in report["sessions"].items() if 0 <= now - timestamp(s["last"]) < 300]
             ledger = {k: v for k, v in ledger.items() if now-v["time"] < 86400}
-            dispatch(report, ledger, started, now, idle, mode)
+            if getattr(sys, "sentinel_notifications", True):
+                dispatch(report, ledger, started, now, idle, mode)
             if (report.get("active") != active or report.get("alerts") != ledger
                     or now - report.get("written", 0) >= 60):
                 report.update(active=active, mode=mode, alerts=ledger, started=utc(started),

@@ -2,7 +2,7 @@
   <img src="./banner.png" alt="Cache Sentinel" width="650">
 </div>
 
-# Cache Sentinel 1.1.0-rc.1
+# Cache Sentinel 1.1.0-rc.2
 
 [Español](README.es.md) · [Measurement and limitations](docs/measurement.md) · MIT
 
@@ -10,7 +10,13 @@
 
 A local Windows-first monitor for OpenAI Codex prompt caching. It reads session JSONL incrementally, compares each thread against its own recent behavior and checks the next ordinary responses for evidence of recovery. It works independently of Codex skills. It cannot restore a server cache.
 
-**No model calls, keep-alives, telemetry or third-party runtime packages.** Python 3.10+ with a regular user account. The automatic watcher uses zero AI tokens. Asking Codex to interpret a report is ordinary Codex usage.
+**No model calls, keep-alives, telemetry or third-party runtime packages.** The Windows wizard includes Python. Running from source requires Python 3.10+. The automatic watcher uses zero AI tokens. Asking Codex to interpret a report is ordinary Codex usage.
+
+## Windows installer · x64
+
+Open **CacheSentinel-Setup.exe**, choose English or Spanish and select your options. The installer includes a private Python runtime. It works offline with a regular account. Use **Cache Sentinel** and **Stop Cache Sentinel** in Start to control the background monitor.
+
+This unsigned candidate may trigger a Windows SmartScreen warning. Check the origin and the matching SHA-256 before installation. [Windows guide and upgrades](docs/WINDOWS.md) · [Source build](windows/BUILD.md)
 
 ## Try it from the checkout
 
@@ -25,7 +31,7 @@ Stop foreground monitoring with Ctrl+C. Use `--json --events` with analyze for i
 
 Verified with local Windows Desktop rollouts. CLI and VS Code compatibility depends on writing the same format to `$CODEX_HOME/sessions` or `archived_sessions` (default home `~/.codex`). For another location, put `--home PATH` **before** the command. Source labels can overlap between clients. Remote environments must expose their logs locally or run the tool there.
 
-## Install for Windows
+## Alternative Windows installation with Python
 
 ```powershell
 python install.py --skill

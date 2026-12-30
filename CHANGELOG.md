@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0-rc.2
+
+- Added a bilingual per-user Windows x64 installer, bundled CPython, Start menu controls and an uninstaller.
+- Added desktop notification identity, multi-resolution artwork and separate choices for sign-in startup, alerts and the Codex skill.
+- Windows upgrades preserve local usage history, the previous monitor policy and setup tasks. Modified skills survive removal.
+- Kept the source ZIP and Python installer for existing users.
+
 ## 1.1.0-rc.1
 
 Unpublished release candidate for local Windows validation. Preserve the previous installation before updating.
