@@ -8,7 +8,7 @@ from pathlib import Path
 
 from . import VERSION
 from .assist import assist
-from .reader import Reader, timestamp
+from .reader import Reader, digest, timestamp
 from .report import analyze, display
 from .watch import notify, running, watch
 
@@ -90,13 +90,14 @@ def run():
                     return
                 time.sleep(.1)
             raise ValueError("Still initializing. Check status before restarting.")
-        reader = Reader(home)
+        reader = Reader(home, getattr(args, "until", float("inf")))
         reader.poll()
         if cmd == "assist":
             if not running(state) or not snapshot.exists():
                 raise ValueError("Start in assisted mode before reviewing actions.")
             live = json.loads(snapshot.read_text(encoding="utf-8"))
-            if live["mode"] != "assisted" or not any(i["id"] == args.incident for i in live["incidents"]):
+            if (live["mode"] != "assisted" or live.get("home_id") != digest(home)
+                    or not any(i["id"] == args.incident for i in live["incidents"])):
                 raise ValueError("Requires an incident from the running assisted monitor.")
             return assist(analyze(reader, idle=live["idle_minutes"]*60), reader, args.incident)
         if args.since > args.until or (args.events and not args.json):
@@ -111,6 +112,9 @@ def run():
 def main():
     try:
         return run()
+    except (KeyError, TypeError, AttributeError):
+        print("Cache Sentinel: invalid monitor snapshot.", file=sys.stderr)
+        return 1
     except (ValueError, OSError, subprocess.SubprocessError, EOFError) as exc:
         print(f"Cache Sentinel: {exc}", file=sys.stderr)
         return 1

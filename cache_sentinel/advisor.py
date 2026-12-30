@@ -6,9 +6,6 @@ from .reader import digest, utc
 
 
 ACTIONS = {
-    "compact": "Compaction recorded. Continue with the compacted thread. Avoid pasting the old transcript.",
-    "model": "Model changed. Keep the selected model stable for related work if it fits the task.",
-    "growth": "Input grew while cached volume held. Narrow the next file read or filter tool output.",
     "gap": "Possible expiry or routing change. Reuse the same thread and model for related work.",
     "drop": "Check for recent prefix, tool or instruction changes. Keep stable instructions unchanged.",
 }
@@ -30,7 +27,7 @@ def evaluate(items, idle=1500):
             else:
                 checks = pending["checks"]
                 checks.append(dict(at=utc(item.time), ratio=ratio, cached=item.cached, input=item.input))
-                if len(checks) >= 2 and all(c["ratio"] >= pending["target"] and c["cached"] >= 1024
+                if len(checks) >= 2 and all(c["ratio"] >= pending["target"] - 1e-12 and c["cached"] >= 1024
                                             for c in checks[-2:]):
                     pending["status"] = "observed"
                     pending = None
@@ -46,14 +43,14 @@ def evaluate(items, idle=1500):
             reason = "compact"
         elif switch:
             reason = "model"
-        elif previous and item.cached is not None and previous.input and (
-                item.input >= previous.input * 1.25 and item.cached >= previous.input * .90):
+        elif previous and item.cached is not None and previous.cached and (
+                item.input >= previous.input * 1.25 and item.cached >= previous.cached):
             reason = "growth"
         elif fall:
             reason = "gap" if delta >= idle else "drop"
 
         incident = None
-        if fall:
+        if fall and reason in ("drop", "gap"):
             incident = dict(id=digest((item.sid, item.key))[:12], session=item.sid, at=utc(item.time),
                             model=item.model, previous_model=previous.model, reason=reason,
                             model_changed=switch, gap_seconds=round(delta, 3), baseline=base,

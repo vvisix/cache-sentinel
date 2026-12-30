@@ -25,9 +25,8 @@ def totals(items):
 
 def analyze(reader, since=0, until=float("inf"), idle=1500, events=False, monitor=False):
     groups, models, reasons, gaps = (defaultdict(list) for _ in range(4))
-    for item in reader.samples():
-        if item.time <= until:
-            groups[item.sid].append(item)
+    for item in reader.samples(until):
+        groups[item.sid].append(item)
     sessions, incidents, measurements, selected = {}, [], [], []
     for sid, items in groups.items():
         subset = [x for x in items if x.time >= since]

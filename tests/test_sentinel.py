@@ -1,4 +1,6 @@
+import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -7,10 +9,11 @@ from pathlib import Path
 from unittest.mock import patch
 
 from cache_sentinel.assist import assist
+from cache_sentinel.__main__ import main
 from cache_sentinel.pricing import estimate
-from cache_sentinel.reader import Reader, utc
+from cache_sentinel.reader import Reader, timestamp, utc
 from cache_sentinel.report import analyze
-from cache_sentinel.watch import dispatch, lock, running, save
+from cache_sentinel.watch import atomic_write, dispatch, lock, running, save
 from install import manage
 
 NOW = 1_800_000_000
@@ -96,8 +99,8 @@ class Sentinel(unittest.TestCase):
     def test_prefix_growth_and_boundaries(self):
         r = self.load(self.baseline(), record(4, 9600, 30000), row("compacted", {}),
                       record(5, 0), record(6, 0, model="different"))
-        self.assertEqual(r["incidents"][0]["reason"], "growth")
-        self.assertEqual(r["incidents"][0]["status"], "inconclusive")
+        self.assertEqual(r["incidents"], [])
+        self.assertEqual(r["categories"]["growth"]["requests"], 1)
         self.assertEqual(r["categories"]["compact"]["requests"], 1)
         self.assertEqual(r["categories"]["model"]["requests"], 1)
 
@@ -145,7 +148,7 @@ class Sentinel(unittest.TestCase):
         self.assertEqual(notify.call_count, 3)
 
     @patch("cache_sentinel.assist.subprocess.run")
-    @patch("cache_sentinel.assist.shutil.which", return_value="codex.exe")
+    @patch("cache_sentinel.assist.shutil.which", return_value="trusted/codex.exe")
     @patch("sys.stdin.isatty", return_value=True)
     def test_consent(self, tty, which, run):
         r = self.load(self.baseline(), record(4, 0))
@@ -155,7 +158,159 @@ class Sentinel(unittest.TestCase):
         run.assert_not_called()
         with patch("builtins.input", return_value="RESUME "+key):
             assist(r, self.reader, key)
-        run.assert_called_once_with(["codex.exe", "resume", SID, "--model", MODEL], check=True)
+        run.assert_called_once_with(["trusted/codex.exe", "resume", SID, "--model", MODEL], check=True,
+                                    env=dict(os.environ, CODEX_HOME=str(self.root.resolve())))
+
+    def test_archive_legacy_mirror_and_historical_cutoff(self):
+        archive = self.root / "archived_sessions"
+        archive.mkdir()
+        mirror = legacy(10000, dict(input_tokens=10000, cached_input_tokens=9500))
+        (archive / "old.jsonl").write_bytes(self.meta + mirror)
+        self.assertEqual(self.load(mirror, record(1))["sources"], {"record": 1})
+        self.assertEqual(self.load(until=NOW)["sources"], {"legacy": 1})
+        self.assertEqual(self.load(record(1, t=200))["totals"]["requests"], 1)
+
+    def test_legacy_snapshots_and_counter_reset(self):
+        last = dict(input_tokens=500, cached_input_tokens=200)
+        def snapshot(t):
+            return row("event_msg", dict(type="token_count", info={"last_token_usage": last}), t)
+        r = self.load(snapshot(1), snapshot(2), legacy(5000), legacy(100), legacy(200))
+        self.assertEqual(r["totals"]["requests"], 2)
+        self.assertEqual(r["totals"]["input"], 600)
+
+    def test_record_without_id_wins_over_identical_snapshot(self):
+        data = dict(input_tokens=1000, cached_input_tokens=900)
+        mirror = row("event_msg", dict(type="token_count", info=dict(last_token_usage=data)))
+        r = self.load(mirror, row("token_usage_record", dict(usage=data)))
+        self.assertEqual(r["sources"], {"record": 1})
+
+    def test_fork_and_foreign_usage(self):
+        other = row("session_meta", dict(id="other"))
+        report = self.load(self.baseline(), other, record(4, 0))
+        self.assertEqual(report["totals"]["requests"], 0)
+
+    def test_no_false_recovery_at_requested_cutoff(self):
+        r = self.load(self.baseline(), record(4, 0), record(5, 8500), record(6, 8500),
+                      until=NOW+5)
+        self.assertEqual(r["verification"], {"pending": 1})
+        self.assertEqual(self.load()["verification"], {"observed": 1})
+
+    def test_mixed_coverage_and_weighting(self):
+        unknown = row("token_usage_record", dict(usage=dict(input_tokens=700)), 3)
+        t = self.load(record(1, 900, 1000), record(2, 0, 9000), unknown)["totals"]
+        self.assertEqual((t["input"], t["unknown_cache_input"]), (10700, 700))
+        self.assertAlmostEqual(t["hit_ratio"], .09)
+        self.assertEqual((t["cached"], t["uncached"]), (900, 9100))
+        self.assertEqual((t["output"], t["reasoning"], t["unpriced_requests"]), (200, 60, 1))
+
+    def test_oversized_compaction_partial_and_privacy(self):
+        line = json.dumps(dict(timestamp=utc(NOW+4), ordinal=9, type="compacted",
+                               payload={"body": "x"*1100000}), separators=(",", ":")).encode()
+        self.load(self.baseline(), line)
+        r = self.load(b"\n", record(5, 0), record(6, model="PRIVATE"), events=True)
+        self.assertEqual(r["malformed"], 0)
+        self.assertNotIn("PRIVATE", json.dumps(r))
+        self.assertEqual(r["events"][3]["classification"], "compact")
+        self.assertFalse(r["incidents"])
+
+    def test_invalid_and_fractional_timestamps(self):
+        self.assertEqual(timestamp("2026-01-01T00:00:00.1Z"), timestamp("2026-01-01T01:00:00.100+01:00"))
+        with self.assertRaises(ValueError):
+            timestamp("2026-01-01T00:00:00")
+        r = self.load(row("token_usage_record", dict(usage=dict(input_tokens=100,
+                      reasoning_output_tokens=20, output_tokens=10))))
+        self.assertEqual(r["malformed"], 1)
+
+    def test_boundaries_and_interrupted_recovery(self):
+        r = self.load(self.baseline(), record(4, 6500), row("compacted", {}), record(5, 0))
+        self.assertEqual(r["verification"], {"inconclusive": 1})
+        self.assertEqual(r["categories"]["compact"]["requests"], 1)
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows only")
+    def test_windows_startup(self):
+        app, link = self.root / "test app", self.root / "Startup" / "Cache Sentinel.lnk"
+        options = dict(app=app, startup=link)
+        manage(**options)
+        self.assertFalse(link.exists())
+        manage(**options, autostart="on")
+        self.assertEqual(link.read_bytes()[:4], b"L\0\0\0")
+        manage(**options, autostart="status")
+        manage(**options, autostart="off")
+        self.assertFalse(link.exists())
+        manage(**options, autostart="on")
+        original = link.read_bytes()
+        link.write_bytes(b"user edits")
+        with self.assertRaises(ValueError):
+            manage(**options, uninstall=True)
+        self.assertTrue((app / "sentinel.pyz").exists())
+        link.write_bytes(original)
+        manage(**options, uninstall=True)
+        self.assertFalse(link.exists())
+
+    def test_invalid_manifest(self):
+        (self.root / "installed.json").write_text("[]")
+        with self.assertRaises(ValueError):
+            manage(app=self.root)
+
+    def test_failed_install_rolls_back(self):
+        app = self.root / "test app"
+        def write(path, data):
+            if path.name == "installed.json":
+                raise PermissionError()
+            atomic_write(path, data)
+        with patch("install.atomic_write", side_effect=write), self.assertRaises(PermissionError):
+            manage(app=app)
+        self.assertFalse((app / "sentinel.pyz").exists())
+        self.assertFalse((app / "cache-sentinel.cmd").exists())
+
+    def cli(self, *args, error=False):
+        argv = ["cache-sentinel", "--home", str(self.root), "--state", str(self.root / "data"), *args]
+        with patch.object(sys, "argv", argv), patch("sys.stdout", new_callable=io.StringIO) as out, \
+                patch("sys.stderr", new_callable=io.StringIO) as err:
+            self.assertEqual(main(), 1 if error else None, err.getvalue())
+            return err.getvalue() if error else out.getvalue()
+
+    def test_cli_dates_and_session_boundary(self):
+        self.load(self.baseline(), record(4, 0), row("session_meta", dict(id="future"), 5))
+        result = self.cli("analyze", "--until", utc(NOW+4), "--since", utc(NOW+4), "--json", "--events")
+        report = json.loads(result)
+        self.assertEqual(report["totals"]["requests"], 1)
+        self.assertEqual(report["events"][0]["classification"], "drop")
+        self.assertIn("pending", self.cli("analyze", "--until", utc(NOW+4), "--sessions"))
+
+    def test_cli_watch_status_and_stop(self):
+        state = self.root / "data"
+        self.assertIn("No monitor", self.cli("status", error=True))
+        self.load(self.baseline(), record(4, 0))
+        state.mkdir()
+        save(state / "status.json", {"alerts": [None]})
+        def next_poll(seconds):
+            self.assertTrue(running(state))
+            self.assertIn("Already running", self.cli("start", error=True))
+            (state / "stop").touch()
+        with patch("cache_sentinel.watch.time.sleep", side_effect=next_poll), \
+                patch("cache_sentinel.watch.notify") as notify:
+            self.cli("watch", "--mode", "monitor")
+            notify.assert_not_called()
+        self.assertIn("Stopped", self.cli("status"))
+        self.assertFalse(json.loads(self.cli("status", "--json"))["running"])
+        self.assertIn("Stopped", self.cli("stop"))
+        self.assertIn("assisted mode", self.cli("assist", "test", error=True))
+
+    def test_agent_alerts_and_unknown_cache(self):
+        self.path.write_bytes(row("session_meta", dict(id=SID, source={"subagent": {}})))
+        report = self.load(self.baseline(), record(4, 0))
+        with patch("cache_sentinel.watch.notify") as notify:
+            dispatch(report, {}, NOW, NOW+5, 1500, "advisor")
+            notify.assert_not_called()
+        r = self.load(record(5, cached=None), record(6, 0))
+        self.assertEqual(r["verification"], {"inconclusive": 1})
+
+    def test_assist_refuses_current_directory(self):
+        r = self.load(self.baseline(), record(4, 0))
+        with patch("cache_sentinel.assist.shutil.which", return_value=str(Path.cwd()/"codex.exe")), \
+                patch("sys.stdin.isatty", return_value=True), self.assertRaises(ValueError):
+            assist(r, self.reader, r["incidents"][0]["id"])
 
     def test_single_watcher(self):
         state = self.root / "data"

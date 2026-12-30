@@ -1,4 +1,4 @@
-# Cache Sentinel 1.0
+# Cache Sentinel 1.1.0-rc.1
 
 [English](README.md) · [Método y limitaciones](docs/measurement.md) · MIT
 
@@ -17,7 +17,7 @@ python -m cache_sentinel watch
 
 Ctrl+C detiene el monitoreo en primer plano. Para ver cada medición usá `analyze --json --events`. Las fechas incluyen ambos extremos y requieren zona horaria. El cálculo puede usar antecedentes previos al inicio y descarta las respuestas posteriores al final.
 
-Desktop, CLI y VS Code son compatibles cuando guardan el formato admitido en `sessions` o `archived_sessions`, dentro de `CODEX_HOME` (por defecto `~/.codex`). Indicá otra carpeta con `--home RUTA` antes del comando. Un entorno remoto necesita sus propios registros accesibles. La etiqueta de origen por sí sola puede confundir Desktop con VS Code.
+Verificado con registros locales de Desktop en Windows. La compatibilidad con CLI y VS Code depende de que guarden el mismo formato en `sessions` o `archived_sessions`, dentro de `CODEX_HOME` (por defecto `~/.codex`). Indicá otra carpeta con `--home RUTA` antes del comando. Un entorno remoto necesita registros accesibles. Los recuentos de archivos y errores describen el escaneo actual, incluso cuando se filtran las respuestas por fecha.
 
 ## Instalar en Windows
 
@@ -30,7 +30,17 @@ $cs = "$env:LOCALAPPDATA\CacheSentinel\cache-sentinel.cmd"
 & $cs stop
 ```
 
-Omití `--skill` para instalar solo la aplicación. El instalador prepara un ejecutable Python en formato zip y un lanzador local. Conservá Python instalado. No cambia el PATH, el inicio de Windows ni la configuración de Codex. El proceso sigue en segundo plano hasta que lo detengas o cierres sesión. Volvé a iniciarlo al ingresar a Windows. Las notificaciones usan Windows PowerShell y dependen de las preferencias del sistema. Consultá `status --json` para revisar el estado de envío y la hora del informe.
+Omití `--skill` para instalar solo la aplicación. El instalador prepara un ejecutable Python en formato zip y un lanzador local. Conservá Python instalado. No cambia el PATH ni la configuración de Codex. El proceso sigue en segundo plano hasta que lo detengas o cierres sesión. Las notificaciones usan Windows PowerShell y dependen de las preferencias del sistema. Consultá `status --json` para revisar el estado de envío y la hora del informe.
+
+### Inicio automático opcional con Windows
+
+Viene desactivado en la primera instalación. Detené el monitor antes de cambiar la opción. Ejecutá uno de estos comandos desde la carpeta descomprimida.
+
+- `python install.py --autostart on` instala o actualiza y crea un acceso directo en la [carpeta Inicio del usuario](https://support.microsoft.com/en-us/windows/experience/startup-boot/configure-startup-applications-in-windows).
+- `python install.py --autostart status` comprueba el acceso directo sin hacer cambios.
+- `python install.py --autostart off` instala o actualiza sin el acceso directo.
+
+Las actualizaciones conservan la elección. Al iniciar sesión se ejecuta `pythonw.exe` en modo advisor con un umbral de 25 minutos y la carpeta de Codex disponible al ingresar. Windows PowerShell crea el acceso directo. Windows puede deshabilitar el inicio por separado. Comprobá el proceso con `& $cs status` después de ingresar. La desinstalación quita el acceso directo administrado.
 
 | Modo | Comportamiento |
 | --- | --- |
@@ -52,7 +62,7 @@ La skill global `$cache-sentinel` consulta la herramienta local y se instala en 
 
 La tasa se calcula sobre entradas con datos de caché conocidos. El razonamiento se muestra por separado y no se vuelve a sumar a la salida. La estimación en USD usa tarifas estándar de la API y excluye respuestas sin precio verificable. La cuota real del plan no se deduce de estos datos.
 
-Se compara la mediana de las últimas diez respuestas, con al menos tres muestras. Se señala una caída de 30 puntos porcentuales o más desde una base mínima del 70 % con al menos 2.048 tokens sin caché. Se buscan dos respuestas consecutivas entre las tres siguientes, a menos de 10 puntos de la base o por encima de ella, con un mínimo del 70 % y 1.024 tokens cacheados por respuesta. Un nuevo cambio de modelo, compactación o medición incompleta puede interrumpir la verificación.
+Se compara la mediana de hasta diez respuestas previas, con al menos tres muestras. Se señala una caída de 30 puntos porcentuales o más desde una base mínima del 70 % con al menos 2.048 tokens sin caché. Los cambios de modelo, las compactaciones y el crecimiento de la entrada que conserva el volumen cacheado se clasifican aparte. Se buscan dos respuestas consecutivas entre las tres siguientes, hasta 10 puntos por debajo de la base o por encima de ella, con un mínimo del 70 % y 1.024 tokens cacheados por respuesta. Un cambio de modelo, compactación o medición incompleta puede interrumpir la verificación.
 
 El aviso tras 25 minutos es configurable y estimativo. Una caída tras una pausa admite varias explicaciones. La herramienta no puede conocer la expiración exacta ni restaurar la caché del servidor. Una recuperación observada tampoco demuestra que el aviso haya generado un ahorro. Consultá el [método detallado](docs/measurement.md).
 

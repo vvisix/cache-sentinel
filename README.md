@@ -1,4 +1,4 @@
-# Cache Sentinel 1.0
+# Cache Sentinel 1.1.0-rc.1
 
 [Español](README.es.md) · [Measurement and limitations](docs/measurement.md) · MIT
 
@@ -15,9 +15,9 @@ python -m cache_sentinel analyze --since 2026-12-01T00:00:00Z --until 2026-12-31
 python -m cache_sentinel watch
 ```
 
-Stop foreground monitoring with Ctrl+C. Use `--json --events` with analyze for individual numeric samples. Dates are inclusive ISO 8601 with a time zone. The range may use earlier history for comparison. No evidence after the cutoff is used.
+Stop foreground monitoring with Ctrl+C. Use `--json --events` with analyze for individual numeric samples. Dates include both endpoints and require a time zone. The range uses earlier history for comparison and excludes later responses from recovery checks. File and error counts describe the current scan.
 
-Desktop, CLI and VS Code are supported when they write compatible local files to `$CODEX_HOME/sessions` or `archived_sessions` (default home `~/.codex`). For another location, put `--home PATH` **before** the command. Source labels can overlap between clients. Remote environments must expose their logs locally or run the tool there.
+Verified with local Windows Desktop rollouts. CLI and VS Code compatibility depends on writing the same format to `$CODEX_HOME/sessions` or `archived_sessions` (default home `~/.codex`). For another location, put `--home PATH` **before** the command. Source labels can overlap between clients. Remote environments must expose their logs locally or run the tool there.
 
 ## Install for Windows
 
@@ -30,7 +30,17 @@ $cs = "$env:LOCALAPPDATA\CacheSentinel\cache-sentinel.cmd"
 & $cs stop
 ```
 
-Omit `--skill` for the standalone app. The installer copies a Python zip application and launcher. Keep Python installed. It leaves PATH, login tasks and Codex settings unchanged. Start runs in the background until stopped or signed out. Restart after login. Native Windows notifications use Windows PowerShell and may be suppressed by system settings. Check `status --json` for notification submission results and snapshot time.
+Omit `--skill` for the standalone app. The installer copies a Python zip application and launcher. Keep Python installed. PATH and Codex settings stay unchanged. Start runs in the background until stopped or signed out. Native Windows notifications use Windows PowerShell and may be suppressed by system settings. Check `status --json` for notification submission results and snapshot time.
+
+### Optional Windows startup
+
+Off on first install. Stop the monitor before changing the setting. Run one command from the extracted folder.
+
+- `python install.py --autostart on` installs or updates the app and creates a shortcut in the current user's [Startup folder](https://support.microsoft.com/en-us/windows/experience/startup-boot/configure-startup-applications-in-windows).
+- `python install.py --autostart status` checks the shortcut without making changes.
+- `python install.py --autostart off` installs or updates the app without the shortcut.
+
+Updates preserve the choice. At sign-in the shortcut launches `pythonw.exe` in advisor mode with a 25-minute threshold, using the login environment's Codex home. Windows PowerShell creates the shortcut. Windows can disable startup independently. Check `& $cs status` after signing in. Uninstall removes the managed shortcut.
 
 | Mode | Behavior |
 | --- | --- |
@@ -50,7 +60,7 @@ The optional global `$cache-sentinel` skill queries the local CLI. Reopen Codex 
 
 ## Interpret results
 
-Cache ratio is total cached input divided by input with known cache counts. Reasoning is shown separately and never added to output cost. Standard API USD estimates exclude unpriced records and cannot measure plan credits or actual billing. The idle threshold is a configurable reminder, not a server clock. See [methodology](docs/measurement.md) before drawing conclusions about savings.
+Cache ratio is total cached input divided by input with known cache counts. Reasoning is shown separately and never added to output cost. Standard API USD estimates exclude unpriced records and cannot measure plan credits or actual billing. Model changes, compaction and input growth with preserved cached volume are reported separately from incidents. The idle reminder cannot predict server expiry. See [methodology](docs/measurement.md) for legacy accounting limits and alert thresholds.
 
 ## Maintenance
 

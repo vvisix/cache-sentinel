@@ -4,11 +4,12 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from contextlib import contextmanager
 from pathlib import Path
 
-from .reader import Reader, timestamp, utc
+from .reader import Reader, digest, timestamp, utc
 from .report import analyze, rate
 
 TOAST = r"""
@@ -43,23 +44,33 @@ def notify(message):
 
 
 def save(path, value):
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(value, ensure_ascii=True), encoding="utf-8")
-    # Windows readers and antivirus can briefly deny replacement of an open file.
-    for attempt in range(6):
-        try:
-            os.replace(tmp, path)
-            return
-        except PermissionError:
-            if attempt == 5:
-                raise
-            time.sleep(.05 * 2**attempt)
+    atomic_write(path, json.dumps(value).encode())
+
+
+def atomic_write(path, data):
+    stream = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
+    tmp = Path(stream.name)
+    try:
+        with stream:
+            stream.write(data)
+        # Windows readers and antivirus can briefly deny replacement of an open file.
+        for attempt in range(6):
+            try:
+                os.replace(tmp, path)
+                return
+            except PermissionError:
+                if attempt == 5:
+                    raise
+                time.sleep(.05 * 2**attempt)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
 
 
 @contextmanager
 def lock(state, probe=False):
     if not probe:
-        state.mkdir(parents=True, exist_ok=True)
+        state.mkdir(mode=0o700, parents=True, exist_ok=True)
     with (state / "watch.lock").open("rb" if probe else "a+b") as handle:
         handle.seek(0)
         if os.name == "nt":
@@ -132,10 +143,13 @@ def watch(home, state, mode, idle):
         reader = Reader(home)
         snapshot = state / "status.json"
         ledger = {}
-        if snapshot.exists():
+        if snapshot.exists() and not snapshot.is_symlink():
             try:
-                ledger = json.loads(snapshot.read_text(encoding="utf-8"))["alerts"]
-            except (ValueError, KeyError):
+                saved = json.loads(snapshot.read_text(encoding="utf-8"))["alerts"]
+                ledger = {k: v for k, v in saved.items() if isinstance(v, dict)
+                          and isinstance(v.get("time"), (int, float)) and v["time"] <= started
+                          and isinstance(v.get("key"), str) and "delivery" in v}
+            except (ValueError, KeyError, AttributeError, TypeError, OSError):
                 pass
         report = None
         write_errors = 0
@@ -152,7 +166,7 @@ def watch(home, state, mode, idle):
                     or now - report.get("written", 0) >= 60):
                 report.update(active=active, mode=mode, alerts=ledger, started=utc(started),
                               updated=utc(now), written=now, idle_minutes=idle//60,
-                              write_errors=write_errors)
+                              write_errors=write_errors, home_id=digest(home))
                 try:
                     save(snapshot, report)
                 except OSError as exc:
