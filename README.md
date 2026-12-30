@@ -1,3 +1,7 @@
+<div align="center">
+  <img src="./banner.png" alt="Cache Sentinel" width="650">
+</div>
+
 # Cache Sentinel 1.1.0-rc.1
 
 [Español](README.es.md) · [Measurement and limitations](docs/measurement.md) · MIT
