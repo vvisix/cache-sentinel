@@ -1,0 +1,69 @@
+# Cache Sentinel 1.0
+
+[English](README.md) · [Método y limitaciones](docs/measurement.md) · MIT
+
+Monitor local de prompt caching para Codex. Lee los JSONL de sesiones de forma incremental, compara cada hilo con su historial y comprueba la reutilización en las siguientes respuestas normales. Funciona de forma independiente. La skill es opcional.
+
+**El monitoreo automático consume cero tokens de IA.** No envía telemetría, peticiones a modelos ni mensajes para mantener activa la caché. Consultar una skill desde Codex sí forma parte del uso normal de Codex. Requiere Python 3.10 o superior, sin paquetes adicionales.
+
+## Probar sin instalar
+
+```powershell
+python -m cache_sentinel analyze
+python -m cache_sentinel analyze --sessions
+python -m cache_sentinel analyze --since 2026-12-01T00:00:00Z --until 2026-12-31T23:59:59Z --json
+python -m cache_sentinel watch
+```
+
+Ctrl+C detiene el monitoreo en primer plano. Para ver cada medición usá `analyze --json --events`. Las fechas incluyen ambos extremos y requieren zona horaria. El cálculo puede usar antecedentes previos al inicio y descarta las respuestas posteriores al final.
+
+Desktop, CLI y VS Code son compatibles cuando guardan el formato admitido en `sessions` o `archived_sessions`, dentro de `CODEX_HOME` (por defecto `~/.codex`). Indicá otra carpeta con `--home RUTA` antes del comando. Un entorno remoto necesita sus propios registros accesibles. La etiqueta de origen por sí sola puede confundir Desktop con VS Code.
+
+## Instalar en Windows
+
+```powershell
+python install.py --skill
+$cs = "$env:LOCALAPPDATA\CacheSentinel\cache-sentinel.cmd"
+& $cs start
+& $cs status
+& $cs test-notification
+& $cs stop
+```
+
+Omití `--skill` para instalar solo la aplicación. El instalador prepara un ejecutable Python en formato zip y un lanzador local. Conservá Python instalado. No cambia el PATH, el inicio de Windows ni la configuración de Codex. El proceso sigue en segundo plano hasta que lo detengas o cierres sesión. Volvé a iniciarlo al ingresar a Windows. Las notificaciones usan Windows PowerShell y dependen de las preferencias del sistema. Consultá `status --json` para revisar el estado de envío y la hora del informe.
+
+| Modo | Comportamiento |
+| --- | --- |
+| `monitor` | Registra el consumo en silencio. |
+| `advisor` (predeterminado) | Cache Recovery Advisor analiza caídas, avisa del riesgo estimado y verifica la reutilización posterior. |
+| `assisted` | Agrega una propuesta para retomar un hilo elegible con el mismo modelo y exige autorización. |
+
+```powershell
+& $cs start --mode assisted --idle-minutes 25
+& $cs status
+& $cs assist ID_DEL_INCIDENTE
+```
+
+Detené el proceso antes de cambiar de modo. Tomá el identificador del informe de Assisted Recovery. Si el hilo está inactivo y cerrado en otros clientes, revisá el comando que se propone. Solo escribir exactamente `RESUME <id>` abre `codex resume` de manera interactiva sin enviar un mensaje. Puede cambiar el estado del hilo. Enter cancela. No hay cambios automáticos en configuraciones, skills o sesiones.
+
+La skill global `$cache-sentinel` consulta la herramienta local y se instala en `~/.agents/skills/cache-sentinel`. Si aún no aparece, reabrí Codex.
+
+## Interpretar el informe
+
+La tasa se calcula sobre entradas con datos de caché conocidos. El razonamiento se muestra por separado y no se vuelve a sumar a la salida. La estimación en USD usa tarifas estándar de la API y excluye respuestas sin precio verificable. La cuota real del plan no se deduce de estos datos.
+
+Se compara la mediana de las últimas diez respuestas, con al menos tres muestras. Se señala una caída de 30 puntos porcentuales o más desde una base mínima del 70 % con al menos 2.048 tokens sin caché. Se buscan dos respuestas consecutivas entre las tres siguientes, a menos de 10 puntos de la base o por encima de ella, con un mínimo del 70 % y 1.024 tokens cacheados por respuesta. Un nuevo cambio de modelo, compactación o medición incompleta puede interrumpir la verificación.
+
+El aviso tras 25 minutos es configurable y estimativo. Una caída tras una pausa admite varias explicaciones. La herramienta no puede conocer la expiración exacta ni restaurar la caché del servidor. Una recuperación observada tampoco demuestra que el aviso haya generado un ahorro. Consultá el [método detallado](docs/measurement.md).
+
+## Mantenimiento
+
+```powershell
+& $cs stop
+python install.py --uninstall
+python -m unittest discover -s tests
+```
+
+Para actualizar, detené el proceso y repetí la instalación. Se protegen los archivos modificados. La desinstalación conserva el informe y los avisos en `%LOCALAPPDATA%\CacheSentinel\data`. Contienen horarios, identificadores seudónimos, nombres de modelos y métricas. Tratá esos datos como privados. No se copian conversaciones. Evitá adjuntar informes o registros reales a incidencias públicas.
+
+En otros sistemas usá la CLI desde el código fuente con avisos por consola. El instalador está dirigido a Windows. Proyecto independiente de OpenAI.

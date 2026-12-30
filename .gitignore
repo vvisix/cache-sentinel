@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.local/
+*.jsonl
+*.pyz
+*.log
+.venv/
+dist/
+*.sqlite*
+status.json
+alerts.json
