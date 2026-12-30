@@ -2,6 +2,8 @@
 
 [Español](README.es.md) · [Measurement and limitations](docs/measurement.md) · MIT
 
+[Installation and rollback](docs/INSTALL.md) · [Release notes](docs/RELEASE.md) · [Changelog](CHANGELOG.md)
+
 A local Windows-first monitor for OpenAI Codex prompt caching. It reads session JSONL incrementally, compares each thread against its own recent behavior and checks the next ordinary responses for evidence of recovery. It works independently of Codex skills. It cannot restore a server cache.
 
 **No model calls, keep-alives, telemetry or third-party runtime packages.** Python 3.10+ with a regular user account. The automatic watcher uses zero AI tokens. Asking Codex to interpret a report is ordinary Codex usage.

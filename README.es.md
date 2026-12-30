@@ -2,6 +2,8 @@
 
 [English](README.md) · [Método y limitaciones](docs/measurement.md) · MIT
 
+[Instalación y vuelta a la versión anterior](docs/INSTALL.md) · [Notas de lanzamiento](docs/RELEASE.md) · [Cambios](CHANGELOG.md)
+
 Monitor local de prompt caching para Codex. Lee los JSONL de sesiones de forma incremental, compara cada hilo con su historial y comprueba la reutilización en las siguientes respuestas normales. Funciona de forma independiente. La skill es opcional.
 
 **El monitoreo automático consume cero tokens de IA.** No envía telemetría, peticiones a modelos ni mensajes para mantener activa la caché. Consultar una skill desde Codex sí forma parte del uso normal de Codex. Requiere Python 3.10 o superior, sin paquetes adicionales.
