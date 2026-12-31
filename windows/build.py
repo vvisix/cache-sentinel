@@ -72,6 +72,8 @@ def build():
                  "banner.png", "logo.png", "install.py"}
         with ZipFile(source,"w",compression=ZIP_DEFLATED,compresslevel=9) as z:
             for name in names:
+                if name == "AGENTS.md":
+                    continue
                 if (name not in files and name.split("/")[0] not in folders) or (
                         Path(name).suffix.lower() not in ("", ".md", ".png", ".py", ".ps1", ".yml", ".iss")
                         or "autorouter" in name.lower() or Path(name).is_symlink()):
