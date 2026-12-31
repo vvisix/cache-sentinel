@@ -153,6 +153,12 @@ def test():
             install("/LANG=es","/TASKS=skill")
             assert status()["totals"]["input"] == 200
             skill.write_text("local edit")
+            install("/LANG=es","/TASKS=skill")
+            assert skill.read_text()=="local edit"
+            uninstall()
+            assert skill.read_text()=="local edit"
+            install("/LANG=en","/TASKS=skill")
+            assert skill.read_text()=="local edit"
             uninstall()
             assert skill.read_text()=="local edit"
             print("Reinstall and modified skill preserved",flush=True)

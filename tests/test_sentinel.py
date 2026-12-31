@@ -226,13 +226,15 @@ class Sentinel(unittest.TestCase):
         self.assertEqual(r["verification"], {"inconclusive": 1})
         self.assertEqual(r["categories"]["compact"]["requests"], 1)
 
-    @unittest.skipUnless(sys.platform == "win32", "Windows only")
-    def test_windows_startup(self):
+    @patch("install.shortcut", return_value=b"L\0\0\0synthetic")
+    def test_windows_startup(self, shortcut):
         app, link = self.root / "test app", self.root / "Startup" / "Cache Sentinel.lnk"
         options = dict(app=app, startup=link)
         manage(**options)
+        shortcut.assert_not_called()
         self.assertFalse(link.exists())
         manage(**options, autostart="on")
+        shortcut.assert_called_once_with(app)
         self.assertEqual(link.read_bytes()[:4], b"L\0\0\0")
         manage(**options, autostart="status")
         manage(**options, autostart="off")
@@ -246,6 +248,26 @@ class Sentinel(unittest.TestCase):
         link.write_bytes(original)
         manage(**options, uninstall=True)
         self.assertFalse(link.exists())
+
+    def test_shortcut_errors_preserve_installation(self):
+        app, link = self.root / "app", self.root / "Startup/test.lnk"
+        with patch("install.shortcut", return_value=b"original"):
+            manage(app=app, startup=link, autostart="on")
+        files = [app/"installed.json", app/"sentinel.pyz", app/"cache-sentinel.cmd", link]
+        before = [p.read_bytes() for p in files]
+        for error, message in (
+            (subprocess.TimeoutExpired("ps", 45, stderr=b"shell\ncreate\nsave\n"), "timed out after 45s during save"),
+            (subprocess.CalledProcessError(1, "ps", stderr=b"shell\n"), "failed during shell"),
+            (FileNotFoundError(), "failed during launch"),
+        ):
+            with self.subTest(message=message), patch.dict(os.environ, SystemRoot="Windows"), \
+                    patch("install.Path.is_file", return_value=True), \
+                    patch("install.subprocess.run", side_effect=error) as invoke, \
+                    self.assertRaisesRegex(ValueError, message):
+                manage(app=app, startup=link, autostart="on")
+            self.assertEqual(invoke.call_args.kwargs["timeout"], 45)
+            self.assertIn("-STA", invoke.call_args.args[0])
+            self.assertEqual([p.read_bytes() for p in files], before)
 
     def test_invalid_manifest(self):
         (self.root / "installed.json").write_text("[]")

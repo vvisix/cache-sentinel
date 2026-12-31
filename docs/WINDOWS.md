@@ -13,7 +13,7 @@ This candidate is unsigned. SmartScreen may display “Windows protected your PC
 
 ## Preferences and privacy
 
-Run setup again to change the options. Windows can silence Cache Sentinel under System → Notifications. Monitor mode also silences alerts. Technical notification messages use English. The optional skill allows Codex to consult local reports on request. If another version of the skill already exists, clear that checkbox to keep it. Restart Codex if it has yet to detect the skill.
+Run setup again to change the options. Windows can silence Cache Sentinel under System → Notifications. Monitor mode also silences alerts. Technical notification messages use English. The optional skill allows Codex to consult local reports on request. Setup automatically keeps a pre-existing or locally edited skill and hides the installation option for it. Restart Codex if it has yet to detect the skill.
 
 Cache Sentinel reads local Codex session files. The watcher sends no telemetry or model requests. Keep reports private because they include timestamps, pseudonymous identifiers and usage counts.
 

@@ -22,6 +22,7 @@ Use the official [Windows embedded distribution](https://docs.python.org/3.13/us
 
 ```bat
 python -m unittest discover -s tests
+python -m unittest discover -s tests/integration -v
 python windows/build.py --test
 python windows/smoke.py
 python windows/build.py

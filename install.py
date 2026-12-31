@@ -42,6 +42,9 @@ def startup_path():
     return Path(folder.value) / "Cache Sentinel.lnk"
 
 
+SHORTCUT_TIMEOUT = 45
+
+
 def shortcut(app):
     pythonw = Path(sys.executable).with_name("pythonw.exe")
     if not pythonw.is_file():
@@ -51,16 +54,37 @@ def shortcut(app):
         link = Path(folder) / "Cache Sentinel.lnk"
         script = r"""
 $ErrorActionPreference = 'Stop'
-$link = (New-Object -ComObject WScript.Shell).CreateShortcut($env:CS_LINK)
+[Console]::Error.WriteLine('shell')
+$shell = New-Object -ComObject WScript.Shell
+[Console]::Error.WriteLine('create')
+$link = $shell.CreateShortcut($env:CS_LINK)
 $link.TargetPath = $env:CS_PYTHON
 $link.Arguments = '-I "' + $env:CS_ROOT + '\sentinel.pyz" --state "' + $env:CS_ROOT + '\data" watch --mode advisor'
 $link.WorkingDirectory = $env:CS_ROOT
+[Console]::Error.WriteLine('save')
 $link.Save()
+[Console]::Error.WriteLine('verify')
+$saved = $shell.CreateShortcut($env:CS_LINK)
+if ($saved.TargetPath -ne $env:CS_PYTHON -or $saved.Arguments -ne $link.Arguments -or
+    $saved.WorkingDirectory -ne $env:CS_ROOT) { throw 'Shortcut verification failed' }
 """
-        subprocess.run([str(ps), "-NoProfile", "-NonInteractive", "-Command", script],
-                       env=dict(os.environ, CS_LINK=str(link), CS_PYTHON=str(pythonw),
-                                CS_ROOT=str(app.resolve())), check=True, timeout=15)
-        return link.read_bytes()
+        try:
+            subprocess.run([str(ps), "-NoLogo", "-NoProfile", "-NonInteractive", "-STA", "-Command", script],
+                           env=dict(os.environ, CS_LINK=str(link), CS_PYTHON=str(pythonw),
+                                    CS_ROOT=str(app.resolve())), capture_output=True,
+                           check=True, timeout=SHORTCUT_TIMEOUT)
+            data = link.read_bytes()
+        except (subprocess.SubprocessError, OSError) as exc:
+            stage = "launch"
+            for line in (getattr(exc, "stderr", None) or b"").splitlines():
+                if line in (b"shell", b"create", b"save", b"verify"):
+                    stage = line.decode("ascii")
+            reason = (f"timed out after {SHORTCUT_TIMEOUT}s" if isinstance(exc, subprocess.TimeoutExpired)
+                      else "failed")
+            raise ValueError(f"Windows shortcut {reason} during {stage}. Retry or install without startup.") from exc
+        if not data.startswith(b"L\0\0\0"):
+            raise ValueError("Windows returned an invalid shortcut.")
+        return data
 
 
 def manage(uninstall=False, skill=False, app=APP, target=SKILL, autostart=None, startup=None):

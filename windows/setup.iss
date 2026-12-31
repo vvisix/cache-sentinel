@@ -75,19 +75,19 @@ en.Stop=Stop Cache Sentinel
 es.Stop=Detener Cache Sentinel
 en.Error=Close Cache Sentinel and try again. Your local data will be kept.
 es.Error=Cerrá Cache Sentinel y volvé a intentarlo. Se conservarán tus datos locales.
-en.Conflict=A different Cache Sentinel skill already exists. Keep your current skill by clearing the optional skill checkbox.
-es.Conflict=Ya existe otra skill de Cache Sentinel. Desmarcá la opción de instalar la skill para conservar la tuya.
+en.Conflict=An existing local Codex skill will be preserved.
+es.Conflict=Se conservará la skill local de Codex que ya tenés instalada.
 en.Details=Monitors Codex locally in the background. Open the Start menu to start or stop monitoring. Run this installer again to change options.
 es.Details=Monitorea Codex en segundo plano en tu equipo. Usá el menú Inicio para iniciar o detener el monitor. Volvé a ejecutar el instalador para cambiar las opciones.
 
 [Tasks]
 Name: "startup"; Description: "{cm:Startup}"; Flags: unchecked
 Name: "notifications"; Description: "{cm:Alerts}"
-Name: "skill"; Description: "{cm:Skill}"; Flags: unchecked
+Name: "skill"; Description: "{cm:Skill}"; Flags: unchecked; Check: OfferSkill
 
 [Files]
 Source: "{#Payload}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs; Excludes: "__pycache__\*,*.pyc"
-Source: "{#Payload}\skill.md"; DestDir: "{#Skill}"; DestName: "SKILL.md"; Tasks: skill; Flags: ignoreversion uninsneveruninstall; Check: MayWriteSkill
+Source: "{#Payload}\skill.md"; DestDir: "{#Skill}"; DestName: "SKILL.md"; Tasks: skill; Flags: ignoreversion uninsneveruninstall; Check: MayWriteSkill; AfterInstall: RecordSkill
 
 [INI]
 Filename: "{app}\preferences.ini"; Section: "monitor"; Key: "notifications"; String: "1"; Tasks: notifications
@@ -117,6 +117,14 @@ Type: files; Name: "{app}\preferences.ini"
 Filename: "{app}\Cache Sentinel.exe"; Parameters: "-I ""{app}\launch.py"" open"; Description: "{cm:Launch}"; Flags: postinstall nowait skipifsilent
 
 [Code]
+var
+  SkillInstalled: Boolean;
+
+procedure RecordSkill;
+begin
+  SkillInstalled := True;
+end;
+
 function StopMonitor: Boolean;
 var
   Exe: String;
@@ -134,10 +142,34 @@ begin
   Result := ExpandConstant('{#Skill}\SKILL.md');
 end;
 
+function ManagedBy(Directory, FileName: String): Boolean;
+begin
+  Result := False;
+  if FileExists(FileName) then
+    try
+      Result := GetSHA256OfFile(FileName) = GetIniString('monitor', 'skillhash', '', Directory + '\preferences.ini');
+    except
+      Log('Cannot verify the existing skill. Preserving it.');
+    end;
+end;
+
+function OfferSkill: Boolean;
+var
+  Directory, FileName: String;
+begin
+  { The task list is built before the wizard resolves the app constant. }
+  Directory := ExpandConstant('{#Base}');
+#ifdef TestBuild
+  FileName := Directory + '\..\Skill\SKILL.md';
+#else
+  FileName := SkillPath;
+#endif
+  Result := not FileExists(FileName) or ManagedBy(Directory, FileName);
+end;
+
 function OwnedSkill: Boolean;
 begin
-  Result := FileExists(SkillPath) and
-    (GetSHA256OfFile(SkillPath) = GetIniString('monitor', 'skillhash', '', ExpandConstant('{app}\preferences.ini')));
+  Result := ManagedBy(ExpandConstant('{app}'), SkillPath);
 end;
 
 function MayWriteSkill: Boolean;
@@ -148,9 +180,7 @@ end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
-  if WizardIsTaskSelected('skill') and FileExists(SkillPath) and not OwnedSkill then
-    Result := CustomMessage('Conflict')
-  else if not StopMonitor then
+  if not StopMonitor then
     Result := CustomMessage('Error');
 end;
 
@@ -170,10 +200,10 @@ begin
     Preferences := ExpandConstant('{app}\preferences.ini');
     if not SaveStringToFile(ExpandConstant('{app}\identity.txt'), '{#Identity}', False) then
       RaiseException(CustomMessage('Error'));
-    if WizardIsTaskSelected('skill') then begin
+    if SkillInstalled and FileExists(SkillPath) then begin
       if GetSHA256OfFile(SkillPath) = GetSHA256OfFile(ExpandConstant('{app}\skill.md')) then
         SetIniString('monitor', 'skillhash', GetSHA256OfFile(SkillPath), Preferences);
-    end else
+    end else if not WizardIsTaskSelected('skill') then
       RemoveSkill;
   end;
 end;
@@ -181,6 +211,8 @@ end;
 procedure InitializeWizard;
 begin
   WizardForm.WelcomeLabel2.Caption := CustomMessage('Details');
+  if not OfferSkill then
+    WizardForm.WelcomeLabel2.Caption := WizardForm.WelcomeLabel2.Caption + #13#10#13#10 + CustomMessage('Conflict');
 end;
 
 function InitializeUninstall: Boolean;

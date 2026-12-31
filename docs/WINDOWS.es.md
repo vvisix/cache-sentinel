@@ -13,7 +13,7 @@ La candidata carece de firma digital. SmartScreen puede mostrar «Windows proteg
 
 ## Opciones y privacidad
 
-Volvé a abrir el instalador para cambiar tus preferencias. Windows puede silenciar los avisos de **Cache Sentinel** desde Sistema → Notificaciones. El modo monitor también silencia los avisos. Los textos técnicos del monitor siguen en inglés. La skill opcional le permite a Codex consultar el informe local a pedido. Si ya existe una skill diferente, desmarcá esa opción para conservarla. Reiniciá Codex si todavía no detecta la skill.
+Volvé a abrir el instalador para cambiar tus preferencias. Windows puede silenciar los avisos de **Cache Sentinel** desde Sistema → Notificaciones. El modo monitor también silencia los avisos. Los textos técnicos del monitor siguen en inglés. La skill opcional le permite a Codex consultar el informe local a pedido. Si ya tenés una skill propia o modificada, el asistente la conserva automáticamente y oculta la opción de instalarla. Reiniciá Codex si todavía no detecta la skill.
 
 El programa lee los archivos de uso de Codex en tu equipo. No envía telemetría ni realiza solicitudes a modelos. Los informes pueden incluir horarios, identificadores seudónimos y contadores. Mantenelos en privado.
 
