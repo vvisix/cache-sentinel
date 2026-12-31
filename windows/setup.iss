@@ -8,6 +8,7 @@
 #define Base "{localappdata}\Programs\Cache Sentinel"
 #define Menu "{userprograms}\Cache Sentinel"
 #define Startup "{userstartup}\Cache Sentinel Monitor"
+#define OldStartup "{userstartup}"
 #define Skill "{%USERPROFILE}\.agents\skills\cache-sentinel"
 #ifdef TestBuild
   #define Identity "Vvisix.CacheSentinel.IsolatedTest"
@@ -16,6 +17,7 @@
   #undef Activator
   #define Activator "924ED732-8B25-420F-A4C4-0E57747DDA5A"
   #define Startup "{app}\..\Startup\Cache Sentinel Monitor"
+  #define OldStartup "{app}\..\Startup"
   #define Skill "{app}\..\Skill"
 #endif
 
@@ -100,7 +102,7 @@ Root: HKCU; Subkey: "Software\Classes\AppUserModelId\{#Identity}"; ValueType: st
 
 [Icons]
 Name: "{#Menu}\Cache Sentinel"; Filename: "{app}\Cache Sentinel.exe"; Parameters: "-I ""{app}\launch.py"" open"; IconFilename: "{app}\CacheSentinel.ico"; AppUserModelID: "{#Identity}"; AppUserModelToastActivatorCLSID: "{#Activator}"; WorkingDir: "{app}"
-Name: "{#Menu}\{cm:Stop}"; Filename: "{app}\Cache Sentinel.exe"; Parameters: "-I ""{app}\launch.py"" stop-installed"; IconFilename: "{app}\CacheSentinel.ico"; WorkingDir: "{app}"
+Name: "{#Menu}\{cm:Stop}"; Filename: "{app}\Cache Sentinel.exe"; Parameters: "-I ""{app}\launch.py"" stop-menu"; IconFilename: "{app}\CacheSentinel.ico"; WorkingDir: "{app}"
 Name: "{#Startup}"; Filename: "{app}\Cache Sentinel.exe"; Parameters: "-I ""{app}\launch.py"" login"; IconFilename: "{app}\CacheSentinel.ico"; Tasks: startup; WorkingDir: "{app}"
 
 [InstallDelete]
@@ -125,7 +127,7 @@ begin
   SkillInstalled := True;
 end;
 
-function StopMonitor: Boolean;
+function RunControl(Action: String): Boolean;
 var
   Exe: String;
   Code: Integer;
@@ -133,8 +135,13 @@ begin
   Exe := ExpandConstant('{app}\cache-sentinel.exe');
   Result := True;
   if FileExists(Exe) then
-    Result := Exec(Exe, '-I "' + ExpandConstant('{app}\launch.py') + '" stop-installed',
+    Result := Exec(Exe, '-I "' + ExpandConstant('{app}\launch.py') + '" ' + Action,
                    ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0);
+end;
+
+function StopMonitor: Boolean;
+begin
+  Result := RunControl('stop-installed');
 end;
 
 function SkillPath: String;
@@ -200,6 +207,8 @@ begin
     Preferences := ExpandConstant('{app}\preferences.ini');
     if not SaveStringToFile(ExpandConstant('{app}\identity.txt'), '{#Identity}', False) then
       RaiseException(CustomMessage('Error'));
+    if not RunControl('migrate "' + ExpandConstant('{#OldStartup}') + '"') then
+      RaiseException(CustomMessage('Error'));
     if SkillInstalled and FileExists(SkillPath) then begin
       if GetSHA256OfFile(SkillPath) = GetSHA256OfFile(ExpandConstant('{app}\skill.md')) then
         SetIniString('monitor', 'skillhash', GetSHA256OfFile(SkillPath), Preferences);
@@ -215,9 +224,17 @@ begin
     WizardForm.WelcomeLabel2.Caption := WizardForm.WelcomeLabel2.Caption + #13#10#13#10 + CustomMessage('Conflict');
 end;
 
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if (CurPageID = wpWelcome) and not FileExists(ExpandConstant('{#Base}\preferences.ini')) and
+    FileExists(ExpandConstant('{#OldStartup}\Cache Sentinel.lnk')) and
+    FileExists(ExpandConstant('{localappdata}\CacheSentinel\installed.json')) then
+    WizardSelectTasks('startup');
+end;
+
 function InitializeUninstall: Boolean;
 begin
-  Result := StopMonitor;
+  Result := StopMonitor and RunControl('restore "' + ExpandConstant('{#OldStartup}') + '"');
   if not Result then
     MsgBox(CustomMessage('Error'), mbError, MB_OK);
 end;

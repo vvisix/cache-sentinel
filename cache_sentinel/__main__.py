@@ -64,7 +64,8 @@ def run():
         report = json.loads(snapshot.read_text(encoding="utf-8"))
         report["running"] = running(state)
         if not args.json:
-            print("Running" if report["running"] else "Stopped", "| snapshot", report["updated"])
+            print("Running" if report["running"] else "Stopped", "| snapshot", report["updated"],
+                  "| watcher", report.get("watcher_version", "unknown"), "| PID", report.get("watcher_pid", "?"))
             if any(a["delivery"] == "failed" for a in report["alerts"].values()):
                 print("Notification failed. Check Windows notification settings.")
     else:

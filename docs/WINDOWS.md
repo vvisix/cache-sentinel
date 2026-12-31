@@ -21,7 +21,9 @@ Cache Sentinel reads local Codex session files. The watcher sends no telemetry o
 
 For a wizard installation, run the newer setup from the same account. Setup stops the watcher belonging to that installation and remembers selected tasks. On launch it restores a valid mode and idle threshold from the last local snapshot. The monitor recomputes statistics using the remaining Codex logs. Retain those logs.
 
-When migrating from the Python installer, back up your data and keep your previous package. Stop the previous monitor and disable its old sign-in shortcut first. The wizard uses a separate application directory and shares the default state location. Keep an existing skill or remove it with the original installer before choosing the new skill. Custom state locations require manual migration.
+When migrating from the Python installer, keep your previous package and back up your data. Setup checks the hashes in the original manifest and preserves the skill. It backs up the managed command and retires the old sign-in shortcut. Choose startup in the wizard to use the new shortcut. The original command now calls the desktop version and reads the same statistics. Uninstalling the desktop version restores the original command and sign-in link if the managed files still match. Custom launchers, edited shortcuts and custom state locations need manual review.
+
+Start and sign-in share one monitor lock. Reopening a running monitor is safe. The Start menu stop shortcut confirms the outcome. For diagnostics, check the JSON status fields `running`, `watcher_version` and `watcher_pid`. The latter two describe the last snapshot writer. The `--version` flag reports the command being invoked.
 
 To uninstall, open **Settings → Apps → Installed apps → Cache Sentinel → Uninstall**. This removes the managed files, shortcuts, notification registration and an unchanged skill owned by the installer. Private reports stay in %LOCALAPPDATA%\CacheSentinel\data. Before deleting them manually, check for another monitor and keep a backup if desired.
 

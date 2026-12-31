@@ -9,6 +9,7 @@ import time
 from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
+from . import VERSION
 from .reader import Reader, digest, timestamp, utc
 from .report import analyze, rate
 
@@ -171,6 +172,7 @@ def watch(home, state, mode, idle):
             if (report.get("active") != active or report.get("alerts") != ledger
                     or now - report.get("written", 0) >= 60):
                 report.update(active=active, mode=mode, alerts=ledger, started=utc(started),
+                              watcher_version=VERSION, watcher_pid=os.getpid(),
                               updated=utc(now), written=now, idle_minutes=idle//60,
                               write_errors=write_errors, home_id=digest(home))
                 try:

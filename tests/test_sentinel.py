@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from cache_sentinel import VERSION
 from cache_sentinel.assist import assist
 from cache_sentinel.__main__ import main
 from cache_sentinel.pricing import estimate
@@ -308,6 +309,9 @@ class Sentinel(unittest.TestCase):
         save(state / "status.json", {"alerts": [None]})
         def next_poll(seconds):
             self.assertTrue(running(state))
+            snapshot = json.loads(self.cli("status", "--json"))
+            self.assertEqual(snapshot["watcher_pid"], os.getpid())
+            self.assertEqual(snapshot["watcher_version"], VERSION)
             self.assertIn("Already running", self.cli("start", error=True))
             (state / "stop").touch()
         with patch("cache_sentinel.watch.time.sleep", side_effect=next_poll), \

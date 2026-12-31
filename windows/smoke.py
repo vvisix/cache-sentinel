@@ -118,6 +118,11 @@ def test():
             print("Spanish install, isolated shortcut and skill OK", flush=True)
             run("start","--mode","monitor","--idle-minutes","42")
             assert status()["running"] and status()["totals"]["cached"] == 80
+            first_pid = status()["watcher_pid"]
+            assert status()["watcher_version"] == run("--version").strip()
+            run("open")
+            run("login")
+            assert status()["watcher_pid"] == first_pid
             sample(2)
             for _ in range(12):
                 time.sleep(.5)
