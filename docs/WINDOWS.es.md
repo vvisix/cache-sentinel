@@ -4,7 +4,7 @@
 
 Probado en Windows 11 x64 con registros locales de Codex. Windows 10 x64 desde la versión 1809 es un destino pendiente de validación. El asistente incluye Python y funciona sin conexión.
 
-1. Guardá **CacheSentinel-Setup.exe** y el archivo **CacheSentinel-Setup.exe.sha256** de la misma entrega. Comprobá que el SHA-256 del ejecutable coincida con el del archivo de texto mediante una herramienta de verificación de tu confianza.
+1. Descargá [CacheSentinel-Setup.exe](https://github.com/vvisix/cache-sentinel/releases/download/v1.1.0-rc.2/CacheSentinel-Setup.exe) y su [archivo de verificación](https://github.com/vvisix/cache-sentinel/releases/download/v1.1.0-rc.2/CacheSentinel-Setup.exe.sha256) de la misma [versión preliminar](https://github.com/vvisix/cache-sentinel/releases/tag/v1.1.0-rc.2). Abrí el archivo de verificación con el Bloc de notas. Para calcular la suma, abrí el Símbolo del sistema en la carpeta de descarga y ejecutá `certutil -hashfile CacheSentinel-Setup.exe SHA256`. Si el resultado difiere del primer valor del archivo, cancelá la instalación.
 2. Abrí el ejecutable, seleccioná **Español** y seguí el asistente. La instalación se realiza en la carpeta de programas de tu usuario.
 3. Elegí las opciones que necesitás. El inicio al ingresar a Windows y la skill son opcionales. Los avisos vienen marcados en la primera instalación.
 4. Al terminar, dejá marcada la opción de iniciar el monitor si querés usarlo de inmediato. Funciona en segundo plano. En el menú Inicio, **Cache Sentinel** lo inicia y **Detener Cache Sentinel** lo detiene. Al iniciar una sesión de Windows puede esperar a que Codex escriba sus primeros registros locales.

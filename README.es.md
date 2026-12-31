@@ -14,10 +14,14 @@ Monitor local de prompt caching para Codex. Lee los JSONL de sesiones de forma i
 
 ## Instalador para Windows · x64
 
-1. Iniciá sesión en GitHub con una cuenta que tenga acceso a la [prerelease privada](https://github.com/vvisix/cache-sentinel/releases/tag/v1.1.0-rc.2). Descargá [CacheSentinel-Setup.exe](https://github.com/vvisix/cache-sentinel/releases/download/v1.1.0-rc.2/CacheSentinel-Setup.exe) y su [archivo SHA-256](https://github.com/vvisix/cache-sentinel/releases/download/v1.1.0-rc.2/CacheSentinel-Setup.exe.sha256).
-2. Abrí el archivo de verificación con el Bloc de notas. Desde la carpeta de descarga podés calcular la suma en el Símbolo del sistema con `certutil -hashfile CacheSentinel-Setup.exe SHA256`. Si el resultado difiere del primer valor del archivo, cancelá la instalación.
-3. Abrí el EXE, elegí español o inglés y seleccioná las opciones de inicio automático, avisos y skill de Codex. El asistente incluye Python y funciona sin conexión con una cuenta estándar.
-4. Dejá marcada la opción **Iniciar Cache Sentinel ahora**. En el menú Inicio, usá **Cache Sentinel** para iniciar el monitor y **Detener Cache Sentinel** para pararlo.
+**[Descargar el instalador para Windows x64](https://github.com/vvisix/cache-sentinel/releases/download/v1.1.0-rc.2/CacheSentinel-Setup.exe)** · [SHA-256](https://github.com/vvisix/cache-sentinel/releases/download/v1.1.0-rc.2/CacheSentinel-Setup.exe.sha256) · [Versión preliminar v1.1.0-rc.2](https://github.com/vvisix/cache-sentinel/releases/tag/v1.1.0-rc.2)
+
+1. Descargá el EXE y su archivo SHA-256. El instalador incluye Python y funciona sin conexión.
+2. Antes de abrirlo, compará la suma del EXE con el primer valor del archivo de verificación. Si difieren, cancelá la instalación.
+3. Abrí **CacheSentinel-Setup.exe**, elegí español o inglés y seleccioná las opciones de inicio automático, avisos y skill de Codex.
+4. Dejá marcada **Iniciar Cache Sentinel ahora**. Para iniciar o detener el monitor después, buscá **Cache Sentinel** en el menú Inicio.
+
+Podés verificar la descarga con una herramienta de confianza. [Instrucciones paso a paso](docs/WINDOWS.es.md).
 
 Si preferís usar tu propio Python 3.10 o superior, descargá el [ZIP del proyecto](https://github.com/vvisix/cache-sentinel/releases/download/v1.1.0-rc.2/cache-sentinel-1.1.0-rc.2.zip) y su [archivo SHA-256](https://github.com/vvisix/cache-sentinel/releases/download/v1.1.0-rc.2/cache-sentinel-1.1.0-rc.2.zip.sha256). Verificá la suma del ZIP, extraelo y abrí la carpeta que contiene `install.py`. Seguí la [guía para Python](docs/INSTALL.md).
 

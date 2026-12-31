@@ -4,7 +4,7 @@
 
 Tested on Windows 11 x64 with local Codex logs. Windows 10 x64 version 1809 and later remains a target pending validation. Per-user setup includes Python and works offline.
 
-1. Save **CacheSentinel-Setup.exe** and **CacheSentinel-Setup.exe.sha256** from the same delivery. Compare the executable's SHA-256 with the accompanying text file using a trusted file verification tool.
+1. Download [CacheSentinel-Setup.exe](https://github.com/vvisix/cache-sentinel/releases/download/v1.1.0-rc.2/CacheSentinel-Setup.exe) and its [checksum file](https://github.com/vvisix/cache-sentinel/releases/download/v1.1.0-rc.2/CacheSentinel-Setup.exe.sha256) from the same [prerelease](https://github.com/vvisix/cache-sentinel/releases/tag/v1.1.0-rc.2). Open the checksum file in Notepad. In Command Prompt, run `certutil -hashfile CacheSentinel-Setup.exe SHA256` from the download folder. Cancel installation if the result differs from the first value in the file.
 2. Open the executable, choose **English** and follow the wizard. Setup installs in your local user programs folder.
 3. Choose your options. Sign-in startup and the skill are opt-in. Notifications are selected on a first install.
 4. Leave the launch checkbox selected to start immediately. The monitor runs in the background. Use **Cache Sentinel** and **Stop Cache Sentinel** from Start. At sign-in, the monitor can wait for the first local Codex files.

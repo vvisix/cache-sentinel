@@ -18,10 +18,14 @@ A local Windows-first monitor for OpenAI Codex prompt caching. It reads session 
 
 ## Windows installer · x64
 
-1. Sign in to GitHub with an account that has access to the [private prerelease](https://github.com/vvisix/cache-sentinel/releases/tag/v1.1.0-rc.2). Download [CacheSentinel-Setup.exe](https://github.com/vvisix/cache-sentinel/releases/download/v1.1.0-rc.2/CacheSentinel-Setup.exe) and its [SHA-256 file](https://github.com/vvisix/cache-sentinel/releases/download/v1.1.0-rc.2/CacheSentinel-Setup.exe.sha256).
-2. Open the checksum file in Notepad. To calculate the hash from the download folder in Command Prompt, run `certutil -hashfile CacheSentinel-Setup.exe SHA256`. Cancel installation if the result differs from the first value in the file.
-3. Open the EXE, choose English or Spanish and select your preferences for startup, alerts and the Codex skill. Setup includes Python and works offline with a regular user account.
-4. Leave **Start Cache Sentinel now** selected. Use **Cache Sentinel** and **Stop Cache Sentinel** in the Start menu to control the background monitor.
+**[Download the Windows x64 installer](https://github.com/vvisix/cache-sentinel/releases/download/v1.1.0-rc.2/CacheSentinel-Setup.exe)** · [SHA-256](https://github.com/vvisix/cache-sentinel/releases/download/v1.1.0-rc.2/CacheSentinel-Setup.exe.sha256) · [Prerelease v1.1.0-rc.2](https://github.com/vvisix/cache-sentinel/releases/tag/v1.1.0-rc.2)
+
+1. Download the EXE and its SHA-256 file. Setup includes Python and works offline.
+2. Before opening the EXE, compare its checksum with the first value in the verification file. Cancel setup if they differ.
+3. Open **CacheSentinel-Setup.exe**, choose English or Spanish and select your preferences for startup, alerts and the Codex skill.
+4. Leave **Start Cache Sentinel now** selected. To start or stop the monitor later, search for **Cache Sentinel** in the Start menu.
+
+Use a trusted checksum tool. [Step-by-step instructions](docs/WINDOWS.md).
 
 If you prefer using your own Python 3.10+, download the [project ZIP](https://github.com/vvisix/cache-sentinel/releases/download/v1.1.0-rc.2/cache-sentinel-1.1.0-rc.2.zip) and its [SHA-256 file](https://github.com/vvisix/cache-sentinel/releases/download/v1.1.0-rc.2/cache-sentinel-1.1.0-rc.2.zip.sha256). Verify the ZIP checksum, extract it, open the folder containing `install.py` and follow the [Python guide](docs/INSTALL.md).
 
