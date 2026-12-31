@@ -2,7 +2,7 @@
 
 [Español](WINDOWS.es.md)
 
-Use Windows 10 x64 version 1809 or later, or Windows 11 x64, with local Codex session files. The per-user setup includes a private interpreter and works offline.
+Tested on Windows 11 x64 with local Codex logs. Windows 10 x64 version 1809 and later remains a target pending validation. Per-user setup includes Python and works offline.
 
 1. Save **CacheSentinel-Setup.exe** and **CacheSentinel-Setup.exe.sha256** from the same delivery. Compare the executable's SHA-256 with the accompanying text file using a trusted file verification tool.
 2. Open the executable, choose **English** and follow the wizard. Setup installs in your local user programs folder.

@@ -2,7 +2,7 @@
 
 [English](WINDOWS.md)
 
-Necesitás Windows 10 de 64 bits (versión 1809 o posterior) o Windows 11 x64 y acceso a las sesiones locales de Codex. El instalador de usuario incluye su propio intérprete y funciona sin conexión.
+Probado en Windows 11 x64 con registros locales de Codex. Windows 10 x64 desde la versión 1809 es un destino pendiente de validación. El asistente incluye Python y funciona sin conexión.
 
 1. Guardá **CacheSentinel-Setup.exe** y el archivo **CacheSentinel-Setup.exe.sha256** de la misma entrega. Comprobá que el SHA-256 del ejecutable coincida con el del archivo de texto mediante una herramienta de verificación de tu confianza.
 2. Abrí el ejecutable, seleccioná **Español** y seguí el asistente. La instalación se realiza en la carpeta de programas de tu usuario.

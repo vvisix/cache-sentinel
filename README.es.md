@@ -1,5 +1,9 @@
 # Cache Sentinel 1.1.0-rc.2
 
+[![GitHub Actions](https://github.com/vvisix/cache-sentinel/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/vvisix/cache-sentinel/actions/workflows/tests.yml?query=branch%3Amain)
+[![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![v1.1.0-rc.2](https://img.shields.io/badge/version-1.1.0--rc.2-007891)](https://github.com/vvisix/cache-sentinel/releases/tag/v1.1.0-rc.2)
+
 [English](README.md) · [Método y limitaciones](docs/measurement.md) · MIT
 
 [Instalación y vuelta a la versión anterior](docs/INSTALL.md) · [Notas de lanzamiento](docs/RELEASE.md) · [Cambios](CHANGELOG.md)
@@ -10,7 +14,14 @@ Monitor local de prompt caching para Codex. Lee los JSONL de sesiones de forma i
 
 ## Instalador para Windows · x64
 
-Abrí **CacheSentinel-Setup.exe**, elegí español o inglés y seleccioná las opciones. El instalador funciona sin conexión, con una cuenta estándar y con Python incluido. En Inicio, usá **Cache Sentinel** y **Detener Cache Sentinel** para controlar el monitor en segundo plano.
+1. Iniciá sesión en GitHub con una cuenta que tenga acceso a la [prerelease privada](https://github.com/vvisix/cache-sentinel/releases/tag/v1.1.0-rc.2). Descargá [CacheSentinel-Setup.exe](https://github.com/vvisix/cache-sentinel/releases/download/v1.1.0-rc.2/CacheSentinel-Setup.exe) y su [archivo SHA-256](https://github.com/vvisix/cache-sentinel/releases/download/v1.1.0-rc.2/CacheSentinel-Setup.exe.sha256).
+2. Abrí el archivo de verificación con el Bloc de notas. Desde la carpeta de descarga podés calcular la suma en el Símbolo del sistema con `certutil -hashfile CacheSentinel-Setup.exe SHA256`. Si el resultado difiere del primer valor del archivo, cancelá la instalación.
+3. Abrí el EXE, elegí español o inglés y seleccioná las opciones de inicio automático, avisos y skill de Codex. El asistente incluye Python y funciona sin conexión con una cuenta estándar.
+4. Dejá marcada la opción **Iniciar Cache Sentinel ahora**. En el menú Inicio, usá **Cache Sentinel** para iniciar el monitor y **Detener Cache Sentinel** para pararlo.
+
+Si preferís usar tu propio Python 3.10 o superior, descargá el [ZIP del proyecto](https://github.com/vvisix/cache-sentinel/releases/download/v1.1.0-rc.2/cache-sentinel-1.1.0-rc.2.zip) y su [archivo SHA-256](https://github.com/vvisix/cache-sentinel/releases/download/v1.1.0-rc.2/cache-sentinel-1.1.0-rc.2.zip.sha256). Verificá la suma del ZIP, extraelo y abrí la carpeta que contiene `install.py`. Seguí la [guía para Python](docs/INSTALL.md).
+
+**Validación pendiente.** Probamos el instalador en Windows 11 x64. Quedan por comprobar Windows 10 y el inicio automático tras cerrar y volver a iniciar sesión. El acceso directo se probó dentro de una sesión activa.
 
 Esta candidata carece de firma digital y Windows SmartScreen puede mostrar una advertencia. Comprobá la procedencia y la suma SHA-256 antes de instalar. [Guía de Windows y actualizaciones](docs/WINDOWS.es.md) · [Compilación](windows/BUILD.md)
 
